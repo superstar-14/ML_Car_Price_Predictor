@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Price Predictor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-badge">ML Valuation Tool</div>
+      <h1>Ex-Showroom Car Price Predictor</h1>
+      <p class="hero-subtitle">
+        Enter whatever specifications you know — every field is optional.
+        <strong>The more you fill in, the better the estimate.</strong>
+      </p>
+    </header>
+
+    <div id="startup-banner" class="alert alert-error hidden" role="alert"></div>
+
+    <main class="workspace-grid">
+      <section class="card form-card" aria-labelledby="form-heading">
+        <div class="card-header">
+          <h2 id="form-heading">Car Specifications</h2>
+          <span class="optional-note">All fields optional</span>
+        </div>
+
+        <form id="predict-form" novalidate>
+          <!-- Group 1: Basic -->
+          <fieldset class="field-group">
+            <legend>Basic</legend>
+            <div class="fields-grid">
+              <div class="field">
+                <label for="Make">Make <span class="opt-tag">optional</span></label>
+                <select id="Make" name="Make">
+                  <option value="">Any / not sure</option>
+                </select>
+              </div>
+
+              <div class="field combobox-field">
+                <label for="Model">Model <span class="opt-tag">optional</span></label>
+                <div class="combobox-wrap">
+                  <input
+                    id="Model"
+                    name="Model"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Search or select model..."
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="model-listbox"
+                  />
+                  <button type="button" id="clear-model-btn" class="clear-input-btn hidden" aria-label="Clear model">&times;</button>
+                  <ul id="model-listbox" class="combobox-list hidden" role="listbox"></ul>
+                </div>
+                <small id="model-hint" class="hint">Showing all models</small>
+              </div>
+
+              <div class="field">
+                <label for="Fuel_Type">Fuel type <span class="opt-tag">optional</span></label>
+                <select id="Fuel_Type" name="Fuel_Type">
+                  <option value="">Any / not sure</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Group 2: Engine -->
+          <fieldset class="field-group">
+            <legend>Engine</legend>
+            <div class="fields-grid">
+              <div class="field">
+                <label for="Power_bhp">Power (bhp) <span class="opt-tag">optional</span></label>
+                <input id="Power_bhp" name="Power_bhp" type="number" step="any" placeholder="e.g. 118" />
+                <small id="hint-Power_bhp" class="hint"></small>
+              </div>
+
+              <div class="field">
+                <label for="Torque_Nm">Torque (Nm) <span class="opt-tag">optional</span></label>
+                <input id="Torque_Nm" name="Torque_Nm" type="number" step="any" placeholder="e.g. 172" />
+                <small id="hint-Torque_Nm" class="hint"></small>
+              </div>
+
+              <div class="field">
+                <label for="Displacement">Displacement (cc) <span class="opt-tag">optional</span></label>
+                <input id="Displacement" name="Displacement" type="number" step="any" placeholder="e.g. 1497" />
+                <small id="hint-Displacement" class="hint"></small>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Group 3: Body and efficiency -->
+          <fieldset class="field-group">
+            <legend>Body and efficiency</legend>
+            <div class="fields-grid">
+              <div class="field">
+                <label for="Kerb_Weight">Kerb weight (kg) <span class="opt-tag">optional</span></label>
+                <input id="Kerb_Weight" name="Kerb_Weight" type="number" step="any" placeholder="e.g. 1180" />
+                <small id="hint-Kerb_Weight" class="hint"></small>
+              </div>
+
+              <div class="field">
+                <label for="Boot_Space">Boot space (litres) <span class="opt-tag">optional</span></label>
+                <input id="Boot_Space" name="Boot_Space" type="number" step="any" placeholder="e.g. 433" />
+                <small id="hint-Boot_Space" class="hint"></small>
+              </div>
+
+              <div class="field">
+                <label for="ARAI_Certified_Mileage">Mileage (km/l) <span class="opt-tag">optional</span></label>
+                <input id="ARAI_Certified_Mileage" name="ARAI_Certified_Mileage" type="number" step="any" placeholder="e.g. 18.5" />
+                <small id="hint-ARAI_Certified_Mileage" class="hint"></small>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" id="predict-btn" class="btn btn-primary">
+              <span class="btn-label">Predict Price</span>
+            </button>
+            <button type="button" id="reset-btn" class="btn btn-secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="result-column" aria-live="polite">
+        <div class="card result-card">
+          <h2>Estimated Ex-Showroom Price</h2>
+
+          <div id="result-placeholder" class="result-placeholder">
+            <div class="placeholder-icon" aria-hidden="true">&#8377;</div>
+            <p>Fill in one or more specifications and click <strong>Predict Price</strong> to see an estimate.</p>
+          </div>
+
+          <div id="result-loading" class="result-loading hidden">
+            <div class="spinner" aria-hidden="true"></div>
+            <p>Calculating estimate from model&hellip;</p>
+          </div>
+
+          <div id="result-error" class="alert alert-error hidden" role="alert"></div>
+
+          <div id="result-success" class="result-success hidden">
+            <div class="price-row">
+              <span id="predicted-price" class="price-value"></span>
+              <span id="predicted-unit" class="price-unit"></span>
+            </div>
+            <p class="price-disclaimer">Estimate from a statistical model, not a quote.</p>
+            <div id="used-summary" class="used-summary"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <section class="card about-card" aria-labelledby="about-heading">
+      <h2 id="about-heading">About the Model</h2>
+      <div class="about-grid">
+        <div class="about-metrics">
+          <h3>Model &amp; Performance</h3>
+          <dl class="meta-list">
+            <div>
+              <dt>Model type</dt>
+              <dd id="meta-model-type">Gradient Boosting</dd>
+            </div>
+            <div>
+              <dt>Dataset size</dt>
+              <dd id="meta-dataset-size">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Features used</dt>
+              <dd id="meta-features">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Test R&sup2;</dt>
+              <dd id="meta-r2">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Test MAE</dt>
+              <dd id="meta-mae">&mdash;</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="about-limitations">
+          <h3>Limitations</h3>
+          <ul>
+            <li>Prices come from a single snapshot of unknown date.</li>
+            <li>Rare brands and luxury or very high-priced cars are predicted less accurately.</li>
+            <li>Leaving fields blank lowers accuracy.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
